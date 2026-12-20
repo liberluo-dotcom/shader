@@ -1,0 +1,19 @@
+{
+  "manifest_version": 3,
+  "name": "ShaderDaily · Shadertoy 每日练习伴侣",
+  "version": "1.0.0",
+  "description": "在 Shadertoy.com 官网直接嵌入 30 天由浅入深每日 Shader 题库、目标实时预览与一键填入代码框架。",
+  "content_scripts": [
+    {
+      "matches": [
+        "https://www.shadertoy.com/*",
+        "https://shadertoy.com/*"
+      ],
+      "js": [
+        "companion.js"
+      ],
+      "world": "MAIN",
+      "run_at": "document_idle"
+    }
+  ]
+}

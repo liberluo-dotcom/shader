@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ShaderDaily · 每日着色器实验室 (30天 Shadertoy 进阶训练营)</title>
+  <meta name="description" content="每天学习一道由浅入深的 Shader 题：内置实时 WebGL2 Shadertoy 对比编辑器、30天系统路线图、B站 Hankz__ 教程同步与 Shadertoy.com 浏览器集成。" />
+  <link rel="stylesheet" href="./css/styles.css" />
+</head>
+<body>
+  <!-- Top Navigation -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <button class="brand-btn" id="btn-brand" title="返回 30 天路线图">
+        <span class="brand-glyph" aria-hidden="true">◈</span>
+        <span class="brand-text">
+          <strong>ShaderDaily</strong>
+          <small>每日着色器实验室</small>
+        </span>
+      </button>
+
+      <nav class="nav-tabs" aria-label="主视图切换">
+        <button class="nav-tab is-active" data-view="roadmap" id="nav-roadmap">30 天路线图</button>
+        <button class="nav-tab" data-view="studio" id="nav-studio">练习工作台</button>
+      </nav>
+    </div>
+
+    <div class="topbar-right">
+      <div class="stat-pill" id="stat-progress" title="已完成题目数">
+        <span class="stat-dot"></span>
+        <span id="stat-progress-text">0 / 30 已完成</span>
+      </div>
+      <div class="stat-pill stat-streak" id="stat-streak" title="连续打卡天数">
+        <span>🔥</span>
+        <span id="stat-streak-text">0 天连击</span>
+      </div>
+
+      <button class="btn btn-ghost" id="btn-open-cheatsheet" title="GLSL 常用函数速查">📘 GLSL 速查</button>
+      <button class="btn btn-ghost" id="btn-open-shadertoy" title="集成到 shadertoy.com">🧩 Shadertoy 集成</button>
+      <button class="btn btn-accent-outline" id="btn-open-sync" title="跨电脑进度同步与部署">☁️ 跨电脑同步</button>
+    </div>
+  </header>
+
+  <!-- Toast Notification -->
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <!-- VIEW 1: 30-DAY ROADMAP DASHBOARD -->
+  <main id="view-roadmap" class="view view-roadmap is-active">
+    <!-- Hero Today Banner -->
+    <section class="hero-card">
+      <div class="hero-info">
+        <div class="hero-eyebrow">
+          <span class="badge badge-today">今日推荐题目</span>
+          <span id="hero-chapter-badge" class="badge badge-subtle">第一章 · 入门</span>
+          <span id="hero-diff-badge" class="badge badge-diff">★☆☆☆☆ 入门</span>
+        </div>
+        <h1 id="hero-title" class="hero-title">Day 01 · 渐变天空</h1>
+        <p id="hero-desc" class="hero-desc">
+          每天 20~40 分钟，从 UV 归一化到 3D 光线步进与分形圣殿。支持在网页实时编写对比，或一键联动 Shadertoy 官网练习。
+        </p>
+
+        <div class="hero-progress-wrap">
+          <div class="hero-progress-meta">
+            <span>30 天成长进度</span>
+            <strong id="hero-progress-pct">0% (0/30)</strong>
+          </div>
+          <div class="progress-bar">
+            <div class="progress-fill" id="hero-progress-fill" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <div class="hero-actions">
+          <button class="btn btn-primary btn-lg" id="btn-start-today">开始今日练习 →</button>
+          <button class="btn btn-secondary" id="btn-today-shadertoy">↗ 在 Shadertoy 中写这道题</button>
+          <a class="btn btn-ghost" href="https://space.bilibili.com/16681535/lists/434820?type=season" target="_blank" rel="noopener">
+            📺 B站 Hankz__ 参考合集
+          </a>
+        </div>
+      </div>
+
+      <div class="hero-preview-wrap">
+        <canvas id="hero-canvas" class="hero-canvas"></canvas>
+        <div class="hero-preview-overlay">
+          <span class="live-dot">LIVE WebGL2</span>
+          <span id="hero-preview-label">Day 01 · 目标效果实时预览</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Filter Bar -->
+    <section class="filter-bar">
+      <div class="filter-chips" id="chapter-filter-chips">
+        <button class="chip is-active" data-chapter="all">全部 30 题</button>
+      </div>
+      <div class="filter-controls">
+        <select id="filter-status" class="select-input" aria-label="按完成状态筛选">
+          <option value="all">全部状态</option>
+          <option value="todo">仅看未完成</option>
+          <option value="done">仅看已完成</option>
+        </select>
+        <input type="search" id="filter-search" class="search-input" placeholder="搜索题目、知识点（如 极坐标、FBM、Raymarching）..." />
+      </div>
+    </section>
+
+    <!-- Curriculum Chapters Container -->
+    <section id="curriculum-container" class="curriculum-container"></section>
+  </main>
+
+  <!-- VIEW 2: INTERACTIVE SHADER STUDIO -->
+  <main id="view-studio" class="view view-studio">
+    <!-- Studio Sub-header -->
+    <div class="studio-bar">
+      <div class="studio-bar-left">
+        <button class="btn btn-ghost btn-sm" id="btn-back-roadmap">← 返回路线图</button>
+        <div class="studio-nav-arrows">
+          <button class="btn btn-ghost btn-sm" id="btn-prev-day" title="上一题">‹ 上一题</button>
+          <select id="studio-day-select" class="select-input select-day" aria-label="切换每日题目"></select>
+          <button class="btn btn-ghost btn-sm" id="btn-next-day" title="下一题">下一题 ›</button>
+        </div>
+        <span id="studio-diff-badge" class="badge badge-diff">★☆☆☆☆ 入门</span>
+      </div>
+
+      <div class="studio-bar-right">
+        <button class="btn btn-secondary btn-sm" id="btn-open-in-shadertoy" title="复制当前代码并打开 Shadertoy 新建页">
+          ↗ 在 Shadertoy 中打开
+        </button>
+        <button class="btn btn-success btn-sm" id="btn-toggle-complete">
+          ✓ 标记今日完成
+        </button>
+      </div>
+    </div>
+
+    <!-- Main 2-column Studio Split -->
+    <div class="studio-grid">
+      <!-- LEFT PANEL: Learning Guide / Hints / Solution / Notes -->
+      <aside class="studio-sidebar">
+        <div class="panel-tabs">
+          <button class="panel-tab is-active" data-tab="guide">题目解析</button>
+          <button class="panel-tab" data-tab="hints">分步提示</button>
+          <button class="panel-tab" data-tab="solution">参考代码</button>
+          <button class="panel-tab" data-tab="notes">学习笔记</button>
+        </div>
+
+        <div class="panel-body">
+          <!-- Tab 1: Guide -->
+          <div class="tab-pane is-active" id="tab-guide">
+            <div class="guide-header">
+              <div class="guide-day" id="guide-day">Day 01</div>
+              <h2 class="guide-title" id="guide-title">渐变天空</h2>
+              <div class="guide-subtitle" id="guide-subtitle">Gradient Sky</div>
+              <div class="guide-tags" id="guide-tags"></div>
+              <a class="source-link" id="guide-source" href="#" target="_blank" rel="noopener">📺 参考来源</a>
+            </div>
+
+            <div class="guide-block">
+              <h3>🎯 练习目标</h3>
+              <p id="guide-desc"></p>
+            </div>
+
+            <div class="guide-block">
+              <h3>🧠 核心知识点</h3>
+              <ul id="guide-concepts" class="concept-list"></ul>
+            </div>
+
+            <div class="guide-block">
+              <h3>🛠️ 拆解步骤</h3>
+              <ol id="guide-steps" class="step-list"></ol>
+            </div>
+
+            <div class="guide-block bonus-block">
+              <h3>🚀 课后拓展挑战</h3>
+              <p id="guide-bonus"></p>
+            </div>
+          </div>
+
+          <!-- Tab 2: Progressive Hints -->
+          <div class="tab-pane" id="tab-hints">
+            <p class="tab-intro">卡住时按顺序点开提示，循序渐进独立写出来进步最快！</p>
+            <div id="hints-list" class="hints-list"></div>
+          </div>
+
+          <!-- Tab 3: Reference Solution -->
+          <div class="tab-pane" id="tab-solution">
+            <div class="solution-actions">
+              <button class="btn btn-secondary btn-sm" id="btn-copy-solution">📋 复制参考代码</button>
+              <button class="btn btn-primary btn-sm" id="btn-load-solution">⚡ 载入到编辑器调试</button>
+            </div>
+            <p class="tab-intro">完整标准 Shadertoy <code>mainImage</code> 代码，可直接粘贴至 shadertoy.com/new 运行：</p>
+            <pre class="solution-code" id="solution-code-view"></pre>
+          </div>
+
+          <!-- Tab 4: Personal Notes -->
+          <div class="tab-pane" id="tab-notes">
+            <p class="tab-intro">记录你今天学到的数学公式、踩过的坑或灵感（自动保存，并随跨电脑同步一起备份）：</p>
+            <textarea id="notes-textarea" class="notes-textarea" placeholder="写下你的 Shader 心得、公式推导、参数调优笔记..."></textarea>
+            <div class="notes-status" id="notes-status">已自动保存</div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- RIGHT PANEL: Live Dual Canvas + GLSL Code Editor -->
+      <section class="studio-workspace">
+        <!-- Preview Stage -->
+        <div class="preview-panel">
+          <div class="preview-toolbar">
+            <div class="mode-switcher" role="group" aria-label="画面对比模式">
+              <button class="mode-btn is-active" data-mode="side">双屏对比</button>
+              <button class="mode-btn" data-mode="split">卷帘对比</button>
+              <button class="mode-btn" data-mode="diff">差异热力图</button>
+              <button class="mode-btn" data-mode="user">专注作品</button>
+            </div>
+
+            <div class="transport-controls">
+              <button class="btn btn-ghost btn-xs" id="btn-play-pause" title="播放/暂停 (Space)">⏸ 暂停</button>
+              <button class="btn btn-ghost btn-xs" id="btn-reset-time" title="重置时间 iTime = 0">⏮ 重置</button>
+              <span class="mono-stat" id="time-readout">0.00s</span>
+              <span class="mono-stat" id="fps-readout">60 FPS</span>
+              <span class="match-pill" id="match-pill" title="你的输出与目标效果的实时画面相似度">相似度: --%</span>
+            </div>
+          </div>
+
+          <!-- Viewport Container -->
+          <div class="viewport-stage mode-side" id="viewport-stage">
+            <!-- Target Canvas Wrapper -->
+            <div class="canvas-box canvas-box-target" id="box-target">
+              <canvas id="canvas-target"></canvas>
+              <span class="canvas-label">🎯 目标效果 (Target)</span>
+            </div>
+
+            <!-- User Canvas Wrapper -->
+            <div class="canvas-box canvas-box-user" id="box-user">
+              <canvas id="canvas-user"></canvas>
+              <span class="canvas-label">✨ 你的实现 (Your Shader)</span>
+            </div>
+
+            <!-- Diff Heatmap Overlay -->
+            <div class="canvas-box canvas-box-diff" id="box-diff">
+              <canvas id="canvas-diff"></canvas>
+              <span class="canvas-label">🔥 像素差异热力图 (越暗越接近目标)</span>
+            </div>
+
+            <!-- Split Wipe Slider Handle (visible in split mode) -->
+            <div class="split-divider" id="split-divider" aria-hidden="true">
+              <div class="split-knob">⇄</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Code Editor Panel -->
+        <div class="editor-panel">
+          <div class="editor-toolbar">
+            <div class="editor-toolbar-left">
+              <button class="btn btn-primary btn-xs" id="btn-compile">▶ 编译运行 (Ctrl+Enter)</button>
+              <label class="toggle-inline" title="输入停顿 350ms 后自动实时编译">
+                <input type="checkbox" id="chk-auto-compile" checked />
+                <span>自动编译</span>
+              </label>
+              <div class="snippet-bar" aria-label="快捷代码片段">
+                <button class="snippet-btn" data-snippet="rot">+rot2D</button>
+                <button class="snippet-btn" data-snippet="hash">+hash21</button>
+                <button class="snippet-btn" data-snippet="sdBox">+sdBox</button>
+                <button class="snippet-btn" data-snippet="smin">+smin</button>
+                <button class="snippet-btn" data-snippet="palette">+palette</button>
+              </div>
+            </div>
+
+            <div class="editor-toolbar-right">
+              <button class="btn btn-ghost btn-xs" id="btn-copy-user-code">📋 复制代码</button>
+              <button class="btn btn-ghost btn-xs" id="btn-reset-starter">↺ 重置模板</button>
+            </div>
+          </div>
+
+          <div id="glsl-editor-host" class="glsl-editor-host"></div>
+
+          <!-- Compile Status / Error Bar -->
+          <div class="compile-status is-ok" id="compile-status">
+            <span class="status-icon">●</span>
+            <span class="status-msg" id="compile-status-msg">编译成功 · 就绪</span>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- MODAL 1: GLSL CHEAT SHEET -->
+  <div class="modal-backdrop" id="modal-cheatsheet" hidden>
+    <div class="modal-card modal-lg">
+      <div class="modal-header">
+        <h2>📘 GLSL & Shadertoy 速查手册</h2>
+        <button class="modal-close" data-close-modal>&times;</button>
+      </div>
+      <div class="modal-body" id="cheatsheet-content"></div>
+    </div>
+  </div>
+
+  <!-- MODAL 2: SHADERTOY.COM INTEGRATION -->
+  <div class="modal-backdrop" id="modal-shadertoy" hidden>
+    <div class="modal-card modal-lg">
+      <div class="modal-header">
+        <h2>🧩 集成到 Shadertoy 官网 (shadertoy.com)</h2>
+        <button class="modal-close" data-close-modal>&times;</button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-lead">
+          你可以直接在本站练习，也可以把 <strong>ShaderDaily 每日题库侧边栏</strong> 直接注入到 <code>https://www.shadertoy.com/new</code> 官网中——边在 Shadertoy 原生编辑器写代码，边实时预览目标效果、一键填入框架、查看提示并打卡！
+        </p>
+
+        <div class="integration-grid">
+          <div class="integration-card">
+            <div class="integration-badge">推荐 · 1分钟安装</div>
+            <h3>方式一：油猴脚本 (Tampermonkey / Violentmonkey)</h3>
+            <ol class="guide-mini-steps">
+              <li>浏览器安装 <strong>Tampermonkey</strong> 或 <strong>Violentmonkey</strong> 扩展。</li>
+              <li>点击下方按钮下载或复制 <code>shadertoy-daily-companion.user.js</code>。</li>
+              <li>在油猴管理面板新建脚本并粘贴保存，刷新 <a href="https://www.shadertoy.com/new" target="_blank" rel="noopener">shadertoy.com/new</a>，右侧即会出现悬浮每日练习面板！</li>
+            </ol>
+            <div class="integration-actions">
+              <a class="btn btn-primary btn-sm" href="./integrations/shadertoy-daily-companion.user.js" download="shadertoy-daily-companion.user.js">
+                ⬇ 下载油猴脚本 (.user.js)
+              </a>
+              <button class="btn btn-secondary btn-sm" id="btn-copy-userscript">📋 复制脚本源码</button>
+            </div>
+          </div>
+
+          <div class="integration-card">
+            <div class="integration-badge">免油猴 · 原生插件</div>
+            <h3>方式二：Chrome / Edge 浏览器扩展</h3>
+            <ol class="guide-mini-steps">
+              <li>打开浏览器扩展页 <code>chrome://extensions</code> 或 <code>edge://extensions</code>。</li>
+              <li>开启右上角「开发者模式」。</li>
+              <li>点击「加载已解压的扩展程序」，选择本项目目录下的 <code>integrations/shadertoy-extension</code> 文件夹即可永久生效！</li>
+            </ol>
+            <div class="integration-actions">
+              <a class="btn btn-secondary btn-sm" href="https://www.shadertoy.com/new" target="_blank" rel="noopener">
+                ↗ 前往 Shadertoy 新建页面体验
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <div class="callout-info">
+          <strong>💡 跨端互通提示：</strong> Shadertoy 侧边栏伴侣支持将打卡进度导出为与本站完全兼容的 JSON 文件，两端学习记录无缝衔接！
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 3: CROSS-COMPUTER SYNC & DEPLOYMENT -->
+  <div class="modal-backdrop" id="modal-sync" hidden>
+    <div class="modal-card modal-lg">
+      <div class="modal-header">
+        <h2>☁️ 跨电脑访问与云同步</h2>
+        <button class="modal-close" data-close-modal>&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="sync-section">
+          <h3>1. 便携进度备份（免登录 · 任意电脑即时恢复）</h3>
+          <p class="muted">将你的 30 天打卡记录、自定义代码与学习笔记打包为 JSON 文件，带到公司或家里的电脑一键导入。</p>
+          <div class="sync-btn-row">
+            <button class="btn btn-secondary btn-sm" id="btn-export-json">⬇ 导出进度 JSON</button>
+            <label class="btn btn-secondary btn-sm file-btn">
+              ⬆ 导入进度 JSON
+              <input type="file" id="input-import-json" accept=".json,application/json" hidden />
+            </label>
+          </div>
+        </div>
+
+        <hr class="modal-divider" />
+
+        <div class="sync-section">
+          <h3>2. GitHub Gist 云同步（多台电脑全自动同步）</h3>
+          <p class="muted">
+            填入你自己的 GitHub Personal Access Token（仅需勾选 <code>gist</code> 权限，Token 仅存在你当前浏览器的 LocalStorage 中），即可在家里电脑、公司电脑、笔记本之间一键云端拉取/推送进度与代码！
+          </p>
+          <div class="form-grid">
+            <label class="form-field">
+              <span>GitHub Token (gist 权限)</span>
+              <input type="password" id="gist-token" class="text-input" placeholder="ghp_xxxxxxxxxxxx" />
+            </label>
+            <label class="form-field">
+              <span>Gist ID（首次上传会自动生成）</span>
+              <input type="text" id="gist-id" class="text-input" placeholder="留空则自动创建私有 Gist" />
+            </label>
+          </div>
+          <div class="sync-btn-row">
+            <button class="btn btn-primary btn-sm" id="btn-gist-push">☁️ 上传到云端 (Push)</button>
+            <button class="btn btn-secondary btn-sm" id="btn-gist-pull">⬇ 从云端拉取 (Pull)</button>
+            <span class="muted" id="gist-sync-status">尚未云同步</span>
+          </div>
+        </div>
+
+        <hr class="modal-divider" />
+
+        <div class="sync-section">
+          <h3>3. 免费部署上线（让任意电脑直接输入网址打开）</h3>
+          <p class="muted">
+            本站采用<strong>零构建纯静态前端架构</strong>（无需 Node 编译），只需 1 分钟即可免费发布到公网：
+          </p>
+          <ul class="deploy-list">
+            <li><strong>GitHub Pages（最推荐）：</strong>将 <code>shader-daily</code> 文件夹推送到 GitHub 仓库，在仓库 <code>Settings → Pages</code> 选择 <code>GitHub Actions</code> 或 <code>main / root</code>（已内置 <code>.github/workflows/deploy.yml</code>），即可获得永久 <code>https://你的用户名.github.io/仓库名/</code> 网址！</li>
+            <li><strong>Cloudflare Pages / Vercel / Netlify：</strong>直接拖拽上传整个 <code>shader-daily</code> 文件夹，10 秒上线全球 CDN，手机和任意电脑都能秒开。</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
